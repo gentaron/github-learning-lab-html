@@ -1,0 +1,12 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>鍵のかかった部屋</title>
+<style>:root{color-scheme:dark}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#070c1e;color:#eef1fb;font:16px/1.7 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}main{max-width:22rem;padding:2rem;text-align:center}p{margin:.4rem 0}b{font-size:1.25rem}small{color:#a9b4d6}</style></head>
+<body><main><b id="t">鍵をあけている</b><p id="s"><small>はじめの1回だけ、少し時間がかかる</small></p></main>
+<script>
+(async()=>{const T=(a,b)=>{t.textContent=a;s.textContent=b||''},B=location.pathname.startsWith('/github-learning-lab-html/')?'/github-learning-lab-html/':'/';
+const h=(location.hash.match(/k=([\w-]{43})/)||[])[1];let k=h;try{k=h||localStorage.getItem('roomkey')}catch{}
+if(!k)return T('鍵がない','鍵つきのリンクから開いてください。');
+if(!('serviceWorker'in navigator)||!window.DecompressionStream)return T('このブラウザでは開けない','ChromeかSafariの新しい版で、シークレットウィンドウではない画面から開いてください。');
+try{const r=await navigator.serviceWorker.register(B+'sw.js',{scope:B});await navigator.serviceWorker.ready;const w=r.active||navigator.serviceWorker.controller;const a=await new Promise((ok,no)=>{const c=new MessageChannel();c.port1.onmessage=e=>ok(e.data);setTimeout(()=>no(new Error('timeout')),30000);w.postMessage({key:k},[c.port2])});
+if(a!=='ok')return T('鍵が合わない','リンクが途中で切れていないか、確かめてください。');try{localStorage.setItem('roomkey',k)}catch{}
+if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.oncontrollerchange=r;setTimeout(r,3000)});location.replace(B+'g/')}catch(e){T('開けなかった','通信を確かめて、もう一度開いてください。')}})();
+</script></body></html>
