@@ -2,11 +2,23 @@
 <style>:root{color-scheme:dark}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#070c1e;color:#eef1fb;font:16px/1.7 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}main{max-width:22rem;padding:2rem;text-align:center}p{margin:.4rem 0}b{font-size:1.25rem}small{color:#a9b4d6}</style></head>
 <body><main><b id="t">鍵をあけている</b><p id="s"><small>はじめの1回だけ、少し時間がかかる</small></p></main>
 <script>
-(async()=>{const T=(a,b)=>{t.textContent=a;s.textContent=b||''},B=location.pathname.startsWith('/github-learning-lab-html/')?'/github-learning-lab-html/':'/';
-const h=(location.hash.match(/k=([\w-]{43})/)||[])[1];let k=h;try{k=h||localStorage.getItem('roomkey')}catch{}
-if(!k)return T('鍵がない','鍵つきのリンクから開いてください。');
-if(!('serviceWorker'in navigator)||!window.DecompressionStream)return T('このブラウザでは開けない','ChromeかSafariの新しい版で、シークレットウィンドウではない画面から開いてください。');
-try{const r=await navigator.serviceWorker.register(B+'sw.js',{scope:B});await navigator.serviceWorker.ready;const w=r.active||navigator.serviceWorker.controller;const a=await new Promise((ok,no)=>{const c=new MessageChannel();c.port1.onmessage=e=>ok(e.data);setTimeout(()=>no(new Error('timeout')),30000);w.postMessage({key:k},[c.port2])});
-if(a!=='ok')return T('鍵が合わない','リンクが途中で切れていないか、確かめてください。');try{localStorage.setItem('roomkey',k)}catch{}
-if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.oncontrollerchange=r;setTimeout(r,3000)});location.replace(B+'g/')}catch(e){T('開けなかった','通信を確かめて、もう一度開いてください。')}})();
+if(/[?&]dev/.test(location.search))window.__test={};
+(async()=>{// The files here are sealed. The key comes with the link, stays in this browser, and everything is opened in memory.
+const T=(a,b)=>{const t=document.getElementById('t'),s=document.getElementById('s');if(t){t.textContent=a;s.textContent=b||''}},B=location.pathname.startsWith('/github-learning-lab-html/')?'/github-learning-lab-html/':'/',V='k2';
+let k=(location.hash.match(/k=([\w-]{43})/)||[])[1];try{k||=localStorage.getItem('roomkey')}catch{}
+if(!k)return T('鍵がない','鍵つきのリンクから開いてください。');if(!window.DecompressionStream||!crypto.subtle)return T('このブラウザでは開けない','ChromeかSafariの新しい版で開いてください。');
+let key,c=null;try{c=await caches.open(V)}catch{}
+const open_=async b=>{const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12));return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip')))};
+let M;try{key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)),'AES-GCM',false,['decrypt']);let r=null;try{r=await fetch(B+'m',{cache:'no-cache'});if(r.ok)await c?.put(B+'m',r.clone());else r=null}catch{}r??=await c?.match(B+'m');if(!r)return T('開けなかった','通信を確かめて、もう一度開いてください。');const b=await r.arrayBuffer();try{M=await(await open_(b)).json()}catch{return T('鍵が合わない','リンクが途中で切れていないか、確かめてください。')}}catch{return T('鍵が合わない','リンクが途中で切れていないか、確かめてください。')}
+try{localStorage.setItem('roomkey',k)}catch{}
+if(c)c.keys().then(L=>{const ok=new Set(Object.values(M));for(const q of L){const i=q.url.match(/\/d\/(\w+)$/);if(i&&!ok.has(i[1]))c.delete(q)}}).catch(()=>{});
+const TY={js:'text/javascript',html:'text/html',webp:'image/webp',jpg:'image/jpeg',json:'application/json'};
+const get=async n=>{const u=B+'d/'+M[n];let r=await c?.match(u).catch(()=>null);if(!r)for(let i=0;;i++){try{r=await fetch(u);if(!r.ok)throw 0;break}catch(e){if(i>2)throw e;await new Promise(q=>setTimeout(q,600*(i+1)))}}const b=await r.arrayBuffer();const o=await(await open_(b)).arrayBuffer();if(c)c.match(u).then(h=>h||c.put(u,new Response(b))).catch(()=>{});return o};
+const U={},blob=(n,x)=>URL.createObjectURL(new Blob([x],{type:TY[n.split('.').pop()]||''})),url=n=>U[n]??=get(n).then(x=>blob(n,x)),text=async n=>new TextDecoder().decode(await get(n));
+const name=v=>{v=String(v);const n=v.replace(/^\.\//,'').replace(location.origin+B,'');return M[n]?n:null};
+// anything the game asks for by its plain name is handed over opened
+for(const C of[HTMLScriptElement,HTMLImageElement]){const d=Object.getOwnPropertyDescriptor(C.prototype,'src');Object.defineProperty(C.prototype,'src',{configurable:true,get(){return d.get.call(this)},set(v){const n=name(v);if(!n)return d.set.call(this,v);this._w=url(n).then(u=>{d.set.call(this,u)}).catch(()=>this.dispatchEvent(new Event('error')))}})}
+const dec=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=async function(){await this._w;return dec.call(this)};const app=Node.prototype.appendChild,ap2=Element.prototype.append;const later=(f,p,e)=>e instanceof HTMLScriptElement&&e._w?(e._w.then(()=>f.call(p,e)),1):0;Node.prototype.appendChild=function(e){return later(app,this,e)?e:app.call(this,e)};Element.prototype.append=function(...a){if(a.length===1&&later(ap2,this,a[0]))return;return ap2.apply(this,a)};
+const f0=window.fetch;window.fetch=async(u,o)=>{const n=typeof u==='string'&&name(u);return n?new Response(await get(n)):f0(u,o)};
+try{let h=await text('index.html');const S=[...h.matchAll(/<script src="([^"]+)">/g)].map(q=>q[1]);T('荷物を運んでいる','');const core=await url('three.core.js'),three=blob('a.js',(await text('three.module.js')).replaceAll('./three.core.js',core));const L=await Promise.all(S.map(url));S.forEach((n,i)=>{h=h.replace(`<script src="${n}">`,`<script src="${L[i]}">`)});h=h.replace('"./three.module.js"',JSON.stringify(three));for(const q of new Set([...h.matchAll(/url\(([\w.-]+)\)/g)].map(q=>q[1])))if(M[q])h=h.replaceAll(`url(${q})`,`url(${await url(q)})`);document.open();document.write(h);document.close()}catch(e){console.error(e);T('開けなかった','通信を確かめて、もう一度開いてください。')}})();
 </script></body></html>
